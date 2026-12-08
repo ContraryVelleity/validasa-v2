@@ -1,0 +1,407 @@
+/* ProfileCard, adapted to the site tokens. Light values first, dark below. */
+
+.profile-card {
+  --pc-light-x: 50%;
+  --pc-light-y: 50%;
+  --pc-pointer-x: 50%;
+  --pc-pointer-y: 50%;
+  --pc-band-x: 50%;
+  --pc-band-y: 50%;
+  --pc-reach: 0;
+  --pc-rotate-x: 0deg;
+  --pc-rotate-y: 0deg;
+  --pc-shift-x: 0px;
+  --pc-shift-y: 0px;
+  --pc-tilt: 0;
+  --pc-active: 0;
+
+  /* Frame: the page surface, floated over the backdrop. */
+  --pc-frame: color-mix(in oklab, var(--color-surface) 72%, transparent);
+  --pc-frame-edge: color-mix(in oklab, var(--color-ink) 9%, transparent);
+  --pc-frame-highlight: rgba(255, 255, 255, 0.9);
+  --pc-frame-shadow:
+    0 18px 38px -24px rgba(38, 26, 14, 0.34), 0 5px 14px -9px rgba(38, 26, 14, 0.18);
+
+  /* Behind the cut-out portrait: parchment, warm enough to seat a white coat. */
+  --pc-backdrop: linear-gradient(180deg, #fdf4e6 0%, #eddabb 100%);
+  --pc-tile: linear-gradient(180deg, #ffffff 0%, #f6f2ea 100%);
+  --pc-tile-edge: color-mix(in oklab, var(--color-ink) 10%, transparent);
+  --pc-tile-highlight: rgba(255, 255, 255, 0.85);
+  --pc-tile-shadow: 0 6px 14px -9px rgba(38, 26, 14, 0.4);
+
+  --pc-ink: var(--color-ink);
+  --pc-muted: var(--color-ink-faint);
+  --pc-shade: rgba(24, 24, 27, 0.16);
+
+  /* Foil. `multiply` keeps the light theme from glowing. */
+  --pc-blend: multiply;
+  --pc-holo-filter: invert(1) hue-rotate(180deg);
+  --pc-sheen: rgba(255, 255, 255, 0);
+
+  position: relative;
+  width: 100%;
+  perspective: 1000px;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dark .profile-card {
+  --pc-frame: color-mix(in oklab, var(--color-surface) 80%, transparent);
+  --pc-frame-edge: color-mix(in oklab, #ffffff 9%, transparent);
+  --pc-frame-highlight: rgba(255, 255, 255, 0.08);
+  --pc-frame-shadow:
+    0 22px 44px -22px rgba(0, 0, 0, 0.85), 0 6px 16px -9px rgba(0, 0, 0, 0.6);
+
+  --pc-backdrop: linear-gradient(180deg, #3a2413 0%, #1b1108 100%);
+  --pc-tile: linear-gradient(180deg, #2f2a24 0%, #221e19 100%);
+  --pc-tile-edge: rgba(255, 255, 255, 0.08);
+  --pc-tile-highlight: rgba(255, 255, 255, 0.1);
+  --pc-tile-shadow: 0 6px 14px -9px rgba(0, 0, 0, 0.8);
+
+  --pc-ink: var(--color-ink);
+  --pc-muted: var(--color-ink-faint);
+  --pc-shade: rgba(0, 0, 0, 0.45);
+
+  --pc-blend: color-dodge;
+  --pc-holo-filter: hue-rotate(0deg);
+  --pc-sheen: rgba(255, 255, 255, 0.14);
+}
+
+.profile-card__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: calc(var(--pc-radius) + 8px);
+  background: var(--pc-frame);
+  box-shadow: var(--pc-frame-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  transform: rotateX(var(--pc-rotate-x)) rotateY(var(--pc-rotate-y));
+  will-change: transform;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.profile-card[role="button"] {
+  cursor: pointer;
+}
+
+.profile-card[role="button"]:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 4px;
+}
+
+/* Progress under the frame while the pointer rests: the card is a press-and-hold
+   target, not a click target, so the wait needs to be visible. */
+.profile-card__hold {
+  position: absolute;
+  right: 12px;
+  bottom: 3px;
+  left: 12px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.profile-card[data-holding="true"] .profile-card__hold {
+  opacity: 1;
+  animation: pc-hold var(--pc-hold-duration, 1000ms) linear forwards;
+}
+
+@keyframes pc-hold {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.profile-card__tile {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--pc-radius);
+  background: var(--pc-backdrop);
+  box-shadow: var(--pc-tile-shadow);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.profile-card__sheen,
+.profile-card__holo,
+.profile-card__scrim,
+.profile-card__tile-rim,
+.profile-card__glare,
+.profile-card__shade,
+.profile-card__rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.profile-card__sheen {
+  background: radial-gradient(
+    farthest-corner circle at calc(var(--pc-light-x) - 10px) calc(var(--pc-light-y) - 10px),
+    var(--pc-sheen) 0%,
+    transparent 55%
+  );
+  opacity: calc(var(--pc-holo) * var(--pc-active));
+}
+
+.profile-card__holo {
+  --pc-spectrum: repeating-linear-gradient(
+    0deg,
+    hsl(2, 100%, 73%) 5%,
+    hsl(53, 100%, 69%) 10%,
+    hsl(93, 100%, 69%) 15%,
+    hsl(176, 100%, 76%) 20%,
+    hsl(228, 100%, 74%) 25%,
+    hsl(260, 100%, 76%) 30%,
+    hsl(2, 100%, 73%) 35%
+  );
+  --pc-bars: repeating-linear-gradient(
+    -45deg,
+    #0e152e 0%,
+    hsl(180, 10%, 60%) 3.8%,
+    hsl(180, 29%, 66%) 4.5%,
+    hsl(180, 10%, 60%) 5.2%,
+    #0e152e 10%,
+    #0e152e 12%
+  );
+  --pc-falloff: radial-gradient(
+    farthest-corner circle at var(--pc-pointer-x) var(--pc-pointer-y),
+    hsla(0, 0%, 0%, 0.1) 12%,
+    hsla(0, 0%, 0%, 0.15) 20%,
+    hsla(0, 0%, 0%, 0.25) 120%
+  );
+  background-image: var(--pc-spectrum), var(--pc-bars), var(--pc-falloff);
+  background-position:
+    0 var(--pc-band-y),
+    var(--pc-band-x) var(--pc-band-y),
+    center;
+  background-size:
+    500% 500%,
+    300% 300%,
+    200% 200%;
+  background-blend-mode: color, hard-light;
+  mix-blend-mode: var(--pc-blend);
+  filter: brightness(calc(0.66 + 0.19 * var(--pc-active))) contrast(calc(1.33 + 0.17 * var(--pc-active)))
+    saturate(calc(0.33 + 0.17 * var(--pc-active))) var(--pc-holo-filter);
+  opacity: calc(var(--pc-holo) * var(--pc-holo-gain) * (0.3 + 0.7 * var(--pc-active)));
+  -webkit-mask-image: var(--pc-pattern);
+  -webkit-mask-size: var(--pc-pattern-size);
+  -webkit-mask-position: calc(50% - var(--pc-shift-x) * 1.5) calc(65% - var(--pc-shift-y) * 1.5);
+  -webkit-mask-repeat: repeat;
+  mask-image: var(--pc-pattern);
+  mask-size: var(--pc-pattern-size);
+  mask-position: calc(50% - var(--pc-shift-x) * 1.5) calc(65% - var(--pc-shift-y) * 1.5);
+  mask-repeat: repeat;
+}
+
+/* Detail foil is a dark-theme-only effect upstream; the light palette lacks the
+   contrast for it, so it stays off there by leaving the opacity at zero. */
+.profile-card__holo-glow,
+.profile-card__holo-shift {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.dark .profile-card__holo-glow,
+.dark .profile-card__holo-shift {
+  opacity: calc(var(--pc-active) * 1);
+}
+
+.profile-card__holo-glow {
+  background-image:
+    linear-gradient(
+      45deg,
+      hsl(176, 100%, 76%),
+      hsl(228, 100%, 74%),
+      hsl(260, 100%, 76%),
+      hsl(2, 100%, 73%),
+      hsl(53, 100%, 69%),
+      hsl(93, 100%, 69%)
+    ),
+    radial-gradient(circle at var(--pc-pointer-x) var(--pc-pointer-y), hsl(0, 0%, 70%) 0%, hsla(0, 0%, 30%, 0.2) 90%),
+    var(--pc-grain);
+  background-size:
+    250% 250%,
+    100% 100%,
+    220px 220px;
+  background-position:
+    var(--pc-pointer-x) var(--pc-pointer-y),
+    center,
+    0 0;
+  background-blend-mode: color-dodge;
+  filter: brightness(calc(2 - var(--pc-reach))) contrast(calc(var(--pc-reach) + 2))
+    saturate(calc(0.5 + var(--pc-reach)));
+  mix-blend-mode: luminosity;
+}
+
+.profile-card__holo-shift {
+  background-image: var(--pc-spectrum), var(--pc-bars), var(--pc-falloff);
+  background-position:
+    0 var(--pc-band-y),
+    calc(var(--pc-band-x) * 0.4) calc(var(--pc-band-y) * 0.5),
+    center;
+  background-size:
+    200% 300%,
+    700% 700%,
+    100% 100%;
+  background-blend-mode: color, hard-light;
+  mix-blend-mode: difference;
+  filter: brightness(0.8) contrast(1.5);
+}
+
+.profile-card__photo {
+  position: absolute;
+  inset: calc(var(--pc-parallax) * -1);
+  width: calc(100% + var(--pc-parallax) * 2);
+  height: calc(100% + var(--pc-parallax) * 2);
+  object-fit: cover;
+  object-position: center bottom;
+  transform: translate3d(var(--pc-shift-x), var(--pc-shift-y), 0);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.profile-card__scrim {
+  background: linear-gradient(
+    to top,
+    rgba(22, 14, 8, 0.82) 0%,
+    rgba(22, 14, 8, 0.74) 14%,
+    rgba(22, 14, 8, 0.62) 28%,
+    rgba(22, 14, 8, 0.48) 42%,
+    rgba(22, 14, 8, 0.32) 55%,
+    rgba(22, 14, 8, 0.18) 66%,
+    rgba(22, 14, 8, 0.07) 75%,
+    rgba(22, 14, 8, 0) 84%
+  );
+}
+
+.profile-card__info {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 11px;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 12px rgba(0, 0, 0, 0.35);
+}
+
+.profile-card__name {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: inherit;
+}
+
+.profile-card__title {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.profile-card__tile-rim {
+  box-shadow:
+    inset 0 0 0 1px var(--pc-tile-edge),
+    inset 0 1px 0 var(--pc-tile-highlight);
+}
+
+.profile-card__footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 8px 4px;
+}
+
+.profile-card__mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pc-tile);
+  box-shadow: inset 0 0 0 1px var(--pc-tile-edge);
+  color: var(--pc-muted);
+}
+
+.profile-card__meta {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.profile-card__handle {
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--pc-ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.profile-card__status {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-height: 2.6em;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--pc-muted);
+  white-space: normal;
+}
+
+.profile-card__status::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-top: 0.42em;
+  border-radius: 50%;
+  background: var(--pc-status, var(--color-accent));
+}
+
+.profile-card__glare {
+  background: radial-gradient(
+    farthest-corner circle at var(--pc-light-x) var(--pc-light-y),
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 255, 255, 0.36) 20%,
+    rgba(255, 255, 255, 0) 60%
+  );
+  mix-blend-mode: overlay;
+  opacity: calc(var(--pc-glare) * var(--pc-active));
+}
+
+.profile-card__shade {
+  background: radial-gradient(
+    farthest-corner circle at var(--pc-light-x) var(--pc-light-y),
+    transparent 30%,
+    var(--pc-shade) 100%
+  );
+  opacity: calc(var(--pc-glare) * var(--pc-tilt));
+}
+
+.profile-card__rim {
+  box-shadow:
+    inset 0 0 0 1px var(--pc-frame-edge),
+    inset 0 1px 0 var(--pc-frame-highlight);
+}

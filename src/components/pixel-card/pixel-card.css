@@ -1,0 +1,62 @@
+.pixel-card {
+  /* Adapted from React Bits: the upstream demo card hard-codes a 300x400 box,
+     its own surface colour and a six-layer drop shadow. All three would fight
+     this layout, so the wrapper fills whatever the page gives it and the
+     background comes from the caller's utility class. Declaring `background`
+     here would win over `bg-panel` / `bg-canvas` and silently erase the
+     pricing card's panel, so it stays out. */
+  --pixel-card-radius: 24px;
+  --pixel-card-edge: transparent;
+  --pixel-card-edge-active: transparent;
+  --pixel-card-highlight: transparent;
+
+  position: relative;
+  display: grid;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--pixel-card-radius, 24px);
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The card is a container, not a control: no focus ring, no selection lock. */
+.pixel-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px var(--pixel-card-edge),
+    inset 0 1px 0 var(--pixel-card-highlight);
+  pointer-events: none;
+  transition: box-shadow 260ms ease;
+}
+
+.pixel-card[data-active]::after {
+  box-shadow:
+    inset 0 0 0 1px var(--pixel-card-edge-active),
+    inset 0 1px 0 var(--pixel-card-highlight);
+}
+
+.pixel-card-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pixel-card > :not(.pixel-card-canvas) {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-card-canvas {
+    display: none;
+  }
+}

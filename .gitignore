@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+build/
+.vercel/
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Generated types
+next-env.d.ts
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Runtime data: written by the app, never part of the deploy
+data/pengajuan.json
+public/produk/unggahan/
+
+# Original image masters: product shots and chef portraits. scripts/*.mjs read
+# them and write the small files that ship in public/. The masters stay out of
+# the deploy so the repository does not carry 42 MB of raw material.
+assets-src/
+
+# Local tooling and OS clutter
+.DS_Store
+Thumbs.db
+*.log

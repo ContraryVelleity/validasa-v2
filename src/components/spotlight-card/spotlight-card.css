@@ -1,0 +1,55 @@
+/* Adapted from React Bits.
+   Upstream paints its own surface, shadow, border and 2rem padding. Here the
+   card sits on design tokens (bg-surface / bg-panel / bg-canvas) and the page
+   sets its padding, so only the light layers remain. */
+
+.spotlight-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--spotlight-card-radius, 16px);
+}
+
+.spotlight-card__light,
+.spotlight-card__grain,
+.spotlight-card__edge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Behind the content, in front of the card's own background. `isolation` keeps
+   them inside the card so the light never slips behind the page. */
+.spotlight-card__light,
+.spotlight-card__grain {
+  z-index: -1;
+  opacity: 0;
+}
+
+.spotlight-card__grain {
+  background-size: 160px 160px;
+  mix-blend-mode: overlay;
+}
+
+/* The rim that catches the light: a 1px ring drawn with a mask so it follows
+   the radius exactly. The resting border comes from the caller's utility, so
+   there is no static layer here to double it up. */
+.spotlight-card__edge {
+  z-index: 2;
+  opacity: 0;
+  padding: 1px;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight-card__grain {
+    display: none;
+  }
+}
